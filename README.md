@@ -1,38 +1,58 @@
-This is a Kotlin Multiplatform project targeting Android, iOS.
+# Ktor Advanced Demo: The Pit Crew
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with
-  Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for
-  your project.
+A **Kotlin Multiplatform (KMP)** showcase focusing on industrial-grade `HttpClient` configuration. This project demonstrates how to offload common networking concerns—authentication, retries, logging, and serialization—to Ktor's powerful plugin architecture.
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform
-  applications.
-  It contains several subfolders:
-    - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-    - Other folders are for Kotlin code that will be compiled for only the platform indicated in the
-      folder name.
-      For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-      the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-      Similarly, if you want to edit the Desktop (JVM) specific part,
-      the [jvmMain](./shared/src/jvmMain/kotlin)
-      folder is the appropriate location.
-
-### Running the apps
-
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these
-commands and options:
-
-- Android app: `./gradlew :androidApp:assembleDebug`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
-
-### Running tests
-
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
-
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+> **"One client, configured once, shared as a singleton — the rest of the code never has to think about auth headers, retry logic, or JSON parsing. That's the pit crew doing its job."**
 
 ---
 
-Learn more
-about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+## 🛠️ The "Pit Crew" (Key Features)
+
+This demo centralizes network logic in `HttpClientFactory.kt`, implementing a robust pipeline of plugins:
+
+1.  **📋 Dynamic Logging**: Uses `LogLevel.ALL` in debug for full visibility into request/response bodies, and `LogLevel.NONE` in production for zero overhead.
+2.  **🔄 Content Negotiation**: Powered by `kotlinx.serialization` with lenient JSON parsing to survive minor backend inconsistencies and future-proof against new fields.
+3.  **🔐 Transparent Auth (Bearer)**:
+    *   **Auto-loading**: Attaches tokens automatically to outgoing requests.
+    *   **Auto-refresh**: Intercepts `401 Unauthorized` responses, refreshes tokens via `TokenStorage`, and retries the original request without any manual intervention in repositories.
+    *   **Exclusion logic**: Smartly skips authentication for specific endpoints (e.g., login/register).
+4.  **🌐 Centralized Defaults**: Sets the base URL (`JSONPlaceholder`) and default headers (`Content-Type`, `Accept`) globally.
+5.  **🔁 Intelligent Retries**: 
+    *   Automatically retries safe (idempotent) methods (GET, PUT, DELETE).
+    *   Implements **Exponential Back-off** (2s → 4s → 8s) to handle transient server errors (5xx).
+    *   Intentionally excludes POST requests to prevent accidental duplicate resource creation.
+
+## 🏗️ Project Structure
+
+-   `shared/commonMain`: 
+    *   `network/HttpClientFactory.kt`: The heart of the networking layer.
+    *   `network/TokenStorage.kt`: Contract for token management.
+    *   `network/PostsRepository.kt`: Clean, logic-free data fetching.
+    *   `App`: Compose Multiplatform UI demonstrating the network state.
+
+## 🚀 Tech Stack
+
+-   **Kotlin Multiplatform (KMP)**
+-   **Ktor 3.1.3**: Core networking engine.
+-   **Compose Multiplatform**: Shared UI layer.
+-   **Kotlinx Serialization**: JSON processing.
+-   **Material 3**: Modern UI components.
+
+## 🏁 Getting Started
+
+### Prerequisites
+- Android Studio Ladybug (or newer)
+- Kotlin 2.1.0+
+- macOS (if running the iOS target)
+
+### Running the App
+1.  **Android**: Select the `androidApp` configuration and hit **Run**.
+2.  **iOS**: Open the `iosApp` folder in Xcode or run from Android Studio using the KMP plugin.
+
+### Experimenting
+- Toggle **Debug Mode** in the UI to see how `Logging` and `prettyPrint` behavior changes in the Logcat.
+- Check `HttpClientFactory.kt` to modify retry counts or base URLs.
+
+---
+
+*This demo is part of an article series on advanced Kotlin Multiplatform networking. For a deep dive into the implementation details, check out the full post.*
